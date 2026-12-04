@@ -1,0 +1,42 @@
+name: Deploy app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick jq
+      - name: Download photos from Wikimedia Commons
+        run: |
+          mkdir -p site/img
+          UA="family-trip-pwa/1.0 (GitHub Pages build; https://github.com/${GITHUB_REPOSITORY})"
+          while IFS=$'\t' read -r name title author license; do
+            [ -z "$name" ] && continue
+            enc=$(jq -rn --arg t "File:$title" '$t|@uri')
+            url=$(curl -fsSL -A "$UA" "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=$enc" | jq -r '.query.pages[].imageinfo[0].thumburl')
+            echo "$name <- $url"
+            for i in 1 2 3; do curl -fsSL -A "$UA" -o "/tmp/$name.src" "$url" && break; sleep 5; done
+            convert "/tmp/$name.src" -auto-orient -resize '1200x1200>' -strip -interlace JPEG -quality 74 "site/img/$name.jpg"
+            sleep 1
+          done < site/images.tsv
+          ls -la site/img
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
