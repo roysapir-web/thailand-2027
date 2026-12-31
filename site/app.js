@@ -101,7 +101,7 @@ function vToday() {
   }).join('');
   const lead = before ? `<div class="card"><div class="muted small">עד הטיסה</div><div class="count"><b>${daysBetween(today, first)}</b><span>ימים</span></div><div class="muted small">זו תצוגה מקדימה. מ-20/01 המסך יפתח לבד על היום הנוכחי.</div></div>`
     : after ? `<div class="card"><b>הטיול הסתיים.</b> <span class="muted">אפשר לדפדף בין הימים ולהיזכר.</span></div>` : '';
-  const stay = reg ? `<div class="sec">${ico('bed')} הלילה ישנים ב</div>
+  const stay = day.night ? `<div class="sec">${ico('plane')} הלילה</div><div class="card">${esc(day.night)}</div>` : reg ? `<div class="sec">${ico('bed')} הלילה ישנים ב</div>
     <div class="card stay"><div class="ph" style="background-image:url(${IMG(reg.hotel.img)})"></div><div><h3>${esc(reg.hotel.name)}</h3><div class="muted small">${esc(reg.area)}, ${esc(reg.name)}</div>
     <div class="btns"><a class="btn" href="${maps(reg.hotel.q)}" target="_blank" rel="noopener">${ico('pin')} ניווט</a><button class="btn alt" data-driver="${D.regions.indexOf(reg)}">${ico('car')} כרטיס לנהג</button></div></div></div>`
     : `<div class="sec">${ico('plane')} הלילה</div><div class="card">בטיסה לבנגקוק. נוחתים מחר ב-13:50.</div>`;

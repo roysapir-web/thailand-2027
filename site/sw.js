@@ -1,4 +1,4 @@
-const V = 'mx9j9vte';
+const V = 'mybnlsyw';
 const CACHE = 'tt-' + V;
 const CORE = ['./', 'index.html', 'app.css?v=' + V, 'app.js?v=' + V, 'data.bin', 'manifest.webmanifest', 'fonts/heebo-hebrew-wght-normal.woff2', 'fonts/heebo-latin-wght-normal.woff2', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 const IMGS = ["kohlarn","kohlarn2","jomtien","sanctuary","choengmon","choengmon2","bigbuddha","plailaem","silver","angthong","sunset","hinta","elephant","lamai","watarun","palace","watpho","skyline","river","paragon","kempinski","market"];
