@@ -1,1 +1,2 @@
-site/img/
+site/img/*
+!site/img/bkk3.jpg
