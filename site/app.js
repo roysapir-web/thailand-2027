@@ -38,6 +38,7 @@ const P = {
   sunset: '<path d="M17 18a5 5 0 0 0-10 0M12 9V2M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M16 5l-4 4-4-4"/>',
   phone2: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
@@ -79,7 +80,7 @@ function go(patch, push = true) {
   render();
   window.scrollTo(0, 0);
 }
-addEventListener('popstate', e => { if (e.state && D) { Object.assign(S, e.state); render(); } });
+addEventListener('popstate', e => { const v = document.querySelector('.viewer'); if (v) { v.remove(); if (!e.state || !e.state.viewer) { if (e.state && D) { Object.assign(S, e.state); render(); } } return; } if (e.state && D) { Object.assign(S, e.state); render(); } });
 
 const regionOf = id => D.regions.find(r => r.id === id);
 
@@ -214,7 +215,7 @@ function vMoney() {
 }
 
 function vMore() {
-  const tiles = [['pack', 'list', 'רשימת ציוד', `${countDone('p')} מסומנים`], ['pre', 'check', 'לפני הטיסה', `${countDone('t')} מתוך ${D.pretrip.length}`], ['thai', 'chat', 'תאילנדית ונהג', 'ביטויים וכרטיסים'], ['info', 'info', 'מידע שימושי', 'ויזה, כסף, חוקים'], ['install', 'phone2', 'התקנה', 'אייפון ואנדרואיד'], ['about', 'gear', 'הגדרות', 'קרדיטים ואיפוס']];
+  const tiles = [['photos', 'image', 'תמונות', (D.photos || []).length ? `${D.photos.length} תמונות` : 'בקרוב'], ['pack', 'list', 'רשימת ציוד', `${countDone('p')} מסומנים`], ['pre', 'check', 'לפני הטיסה', `${countDone('t')} מתוך ${D.pretrip.length}`], ['thai', 'chat', 'תאילנדית ונהג', 'ביטויים וכרטיסים'], ['info', 'info', 'מידע שימושי', 'ויזה, כסף, חוקים'], ['install', 'phone2', 'התקנה', 'אייפון ואנדרואיד'], ['about', 'gear', 'הגדרות', 'קרדיטים ואיפוס']];
   return `<section class="view"><div class="bar"><h1>עוד</h1></div><div class="wrap">
     <div class="grid"><button class="tile sos" data-page="sos">${ico('sos')}<div><b>חירום</b><br><span>טלפונים ובתי חולים</span></div></button>
     ${tiles.map(([p, i, t, s]) => `<button class="tile" data-page="${p}">${ico(i)}<div><b>${t}</b><br><span>${s}</span></div></button>`).join('')}</div>
@@ -225,6 +226,7 @@ const countDone = pre => Object.keys(checked).filter(k => k.startsWith(pre) && c
 function vPage() {
   const p = S.page, back = `<button class="icon-btn" data-back aria-label="חזרה">${ico('back')}</button>`;
   const bar = t => `<div class="bar">${back}<h1>${t}</h1></div>`;
+  if (p === 'photos') return vPhotos(bar);
   if (p === 'pack') {
     const all = D.packing.reduce((a, g) => a + g.items.length, 0);
     return `<section class="view">${bar('רשימת ציוד')}<div class="wrap"><div class="card"><div class="row"><b>ארוזים</b><span class="num">${countDone('p')} / ${all}</span></div><div class="prog"><i style="width:${countDone('p') / all * 100}%"></i></div></div>
@@ -243,12 +245,56 @@ function vPage() {
   if (p === 'info') return `<section class="view">${bar('מידע שימושי')}<div class="wrap">${D.info.map(s => `<div class="sec">${esc(s.h)}</div><div class="card"><ul class="facts">${s.x.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
   if (p === 'install') return `<section class="view">${bar('התקנה למסך הבית')}<div class="wrap">${installSteps()}</div></section>`;
   if (p === 'about') return `<section class="view">${bar('הגדרות')}<div class="wrap">
-    <div class="card"><b>האפליקציה עובדת גם בלי אינטרנט.</b><p class="small muted" style="margin:6px 0 0">כל המידע נשמר בטלפון אחרי הפתיחה הראשונה. הוצאות, סימונים ואישורים שמצרפים נשמרים רק במכשיר הזה. עודכן: ${esc(D.meta.updated)}.</p>
+    <div class="card"><b>גרסה ${esc(D.meta.version || '1.0')}</b> · <span class="muted">עודכנה ${esc(D.meta.updated)}</span></div><div class="card"><b>האפליקציה עובדת גם בלי אינטרנט.</b><p class="small muted" style="margin:6px 0 0">כל המידע נשמר בטלפון אחרי הפתיחה הראשונה. הוצאות, סימונים ואישורים שמצרפים נשמרים רק במכשיר הזה. עודכן: ${esc(D.meta.updated)}.</p>
     <div class="btns"><button class="btn alt" data-update>בדיקת עדכון</button></div></div>
     <div class="sec">איפוס</div><div class="card"><p class="small" style="margin-top:0">מוחק מהטלפון הזה את ההוצאות והסימונים.</p><button class="btn ghost" data-reset>איפוס הנתונים במכשיר</button><span id="rs2"></span></div>
     <div class="sec">קרדיט לתמונות</div><ul class="card credits">${D.credits.map(c => `<li>${esc(c[0])}: ${esc(c[1])}, ${esc(c[2])}, Wikimedia Commons</li>`).join('')}</ul></div></section>`;
   return '';
 }
+const PSECS = [['pattaya', 'פטאיה'], ['samui', 'קוסמוי'], ['bangkok', 'בנגקוק'], ['thai', 'מיוחד לתאילנד']];
+const photoList = () => PSECS.flatMap(([id]) => (D.photos || []).filter(p => p.sec === id));
+const credit = p => p.need && (p.credit || p.lic) ? `צילום: ${p.credit || 'לא ידוע'}${p.lic ? ' · ' + p.lic : ''}${p.chg ? ' · ' + p.chg : ''}` : '';
+function vPhotos(bar) {
+  const all = photoList();
+  const head = `${bar('תמונות')}<div class="wrap"><p class="lead">תמונות מהמקומות שלנו בתאילנד, לפי חלקי הטיול. לוחצים על תמונה כדי להגדיל אותה.</p>`;
+  if (!all.length) return `<section class="view">${head}<div class="card"><b>עוד אין כאן תמונות.</b><p class="muted" style="margin:6px 0 0">התמונות יופיעו כאן אחרי העדכון הבא של האפליקציה, מחולקות לפטאיה, קוסמוי, בנגקוק ומיוחד לתאילנד.</p></div></div></section>`;
+  let i = 0;
+  return `<section class="view">${head}
+    <div class="seg" role="navigation" aria-label="מעבר לחלק">${PSECS.map(([id, n]) => `<button data-jump="ps-${id}">${n}</button>`).join('')}</div>
+    ${PSECS.map(([id, n]) => { const list = all.filter(p => p.sec === id); return `<h2 class="sec" id="ps-${id}">${n}<small>${list.length ? list.length + ' תמונות' : ''}</small></h2>
+      ${list.length ? `<div class="pgrid">${list.map(p => { const k = i++; return `<figure class="pcard"><button class="pbtn" data-photo="${k}" aria-label="הגדלת התמונה${p.cap ? ': ' + esc(p.cap) : ''}"><img src="photos/${esc(p.id)}.jpg" alt="${esc(p.cap)}" loading="lazy" width="${+p.w || 4}" height="${+p.h || 3}"></button><figcaption>${esc(p.cap) || '<span class="muted">בלי כיתוב</span>'}${credit(p) ? `<span class="cr">${esc(credit(p))}</span>` : ''}</figcaption></figure>`; }).join('')}</div>` : '<div class="card muted">אין תמונות בחלק הזה.</div>'}`; }).join('')}
+    <div class="btns" style="margin-top:20px"><button class="btn ghost" data-jump="top">חזרה למעלה</button></div></div></section>`;
+}
+function viewer(k) {
+  const all = photoList(); if (!all.length) return;
+  k = (k + all.length) % all.length;
+  const p = all[k];
+  let v = document.querySelector('.viewer');
+  if (!v) { v = document.createElement('div'); v.className = 'viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); document.body.append(v); try { history.pushState({ ...S, viewer: 1 }, ''); } catch {} }
+  v.dataset.k = k;
+  v.setAttribute('aria-label', 'תמונה ' + (k + 1) + ' מתוך ' + all.length);
+  v.innerHTML = `<div class="vtop"><span class="vcount">${k + 1} מתוך ${all.length}</span><button class="vbtn" data-v="close">סגירה ×</button></div>
+    <div class="vimg"><img src="photos/${esc(p.id)}.jpg" alt="${esc(p.cap)}"></div>
+    <div class="vcap">${esc(p.cap)}${credit(p) ? `<span class="cr">${esc(credit(p))}</span>` : ''}</div>
+    <div class="vnav"><button class="vbtn" data-v="prev">${ico('back')} הקודמת</button><button class="vbtn" data-v="next">הבאה ${ico('fwd')}</button></div>`;
+  v.querySelector('[data-v=close]').focus();
+}
+const closeViewer = () => { const v = document.querySelector('.viewer'); if (v) { v.remove(); if (history.state && history.state.viewer) history.back(); } };
+document.addEventListener('click', e => {
+  const b = e.target.closest('.viewer [data-v]'); if (!b) return;
+  const k = +document.querySelector('.viewer').dataset.k;
+  if (b.dataset.v === 'close') closeViewer(); else viewer(k + (b.dataset.v === 'next' ? 1 : -1));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { const sc = document.querySelector('.scrim'); if (sc) { sc.remove(); return; } const dr = document.querySelector('.driver'); if (dr) { dr.remove(); return; } }
+  const v = document.querySelector('.viewer'); if (!v) return;
+  if (e.key === 'Escape') closeViewer();
+  else if (e.key === 'ArrowLeft') viewer(+v.dataset.k + 1);
+  else if (e.key === 'ArrowRight') viewer(+v.dataset.k - 1);
+});
+let tx0 = null;
+document.addEventListener('touchstart', e => { if (e.target.closest('.viewer .vimg')) tx0 = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => { const v = document.querySelector('.viewer'); if (!v || tx0 == null) return; const dx = e.changedTouches[0].clientX - tx0; tx0 = null; if (Math.abs(dx) > 50) viewer(+v.dataset.k + (dx > 0 ? 1 : -1)); }, { passive: true });
 const chk = (k, t) => `<label class="check"><input type="checkbox" data-chk="${k}" ${checked[k] ? 'checked' : ''}><span>${esc(t)}</span></label>`;
 
 /* ---------- install ---------- */
@@ -288,7 +334,7 @@ async function openFile(id) {
 function sheet(html) {
   const s = document.createElement('div');
   s.className = 'scrim';
-  s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  s.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="row"><div class="grab"></div><button class="btn alt" data-close>סגירה ×</button></div>${html}</div>`;
   s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) s.remove(); });
   document.body.append(s);
   return s;
@@ -364,9 +410,11 @@ function render() {
 }
 
 app.addEventListener('click', async e => {
-  const t = e.target.closest('[data-tab],[data-day],[data-region],[data-cat],[data-back],[data-page],[data-page-go],[data-driver],[data-drv],[data-phr],[data-done],[data-del],[data-sheet],[data-open],[data-rm],[data-copy-exp],[data-reset],[data-update],[data-install],[data-nobanner]');
+  const t = e.target.closest('[data-tab],[data-day],[data-region],[data-cat],[data-back],[data-page],[data-page-go],[data-driver],[data-drv],[data-phr],[data-done],[data-del],[data-sheet],[data-open],[data-rm],[data-copy-exp],[data-reset],[data-update],[data-install],[data-nobanner],[data-photo],[data-jump]');
   if (!t) return;
   const d = t.dataset;
+  if (d.photo !== undefined) return viewer(+d.photo);
+  if (d.jump) { if (d.jump === 'top') window.scrollTo({ top: 0, behavior: 'smooth' }); else document.getElementById(d.jump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (d.tab) return go({ tab: d.tab, region: null, page: null, day: d.tab === 'today' ? null : S.day });
   if (d.day) return go({ tab: 'today', day: d.day, region: null });
   if (d.region) return go({ region: d.region, cat: 'all' });
